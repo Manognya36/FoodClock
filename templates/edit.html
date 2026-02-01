@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Food Clock — Edit Item</title>
+
+<!-- App Icon -->
+<link rel="icon" type="image/png" href="static/images/foodclock.png">
+
+<style>
+  :root{
+    --bg-1:#0b0b0b; --bg-2:#111111; --card:#0f0f10;
+    --accent:#ff7a00; --muted:#bfbfbf; --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(255,122,0,0.03), transparent),
+                linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    color:#eee;
+    padding:32px;
+  }
+
+  .dashboard-content{
+    max-width:800px;
+    margin:0 auto;
+  }
+
+  .header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:32px;
+  }
+
+  .logo{
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+
+  .dot{
+    width:48px;
+    height:48px;
+    border-radius:12px;
+    box-shadow:0 6px 18px rgba(255,122,0,0.15);
+  }
+
+  h1{margin:0;font-size:32px;letter-spacing:-1px;}
+  p.lead{color:var(--muted); margin:0;}
+
+  .btn-ghost{
+    background:transparent;color:var(--accent);border:1px solid rgba(255,122,0,0.12);
+    padding:10px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:500;
+  }
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:20px;
+    padding:32px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    border: 1px solid rgba(255,255,255,0.03);
+    margin-bottom:24px;
+  }
+
+  .card h2{margin-top:0;}
+
+  .form-group{margin-bottom:16px;}
+  label{display:block;margin-bottom:4px;color:#eee;font-weight:500;}
+  input{
+    width:100%;
+    padding:12px 16px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.1);
+    background:rgba(255,255,255,0.05);
+    color:#eee;
+    font-size:16px;
+  }
+  select{
+    width:100%;
+    padding:12px 16px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.1);
+    background:#000;
+    color:#fff;
+    font-size:16px;
+  }
+  select option {
+    background:#000;
+    color:#fff;
+  }
+  input:focus, select:focus{outline:none;border-color:var(--accent);}
+
+  .btn{
+    width:100%;
+    padding:12px 18px;
+    border-radius:12px;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+    background: linear-gradient(90deg,var(--accent), #ff4d00);
+    color:#fff;
+    box-shadow: 0 8px 28px rgba(255,122,0,0.12);
+    margin-top:16px;
+  }
+  .btn:hover{transform:translateY(-2px);}
+
+  .error{color:#ff6b6b;text-align:center;margin-top:16px;}
+</style>
+</head>
+<body>
+  <div class="dashboard-content">
+    <header class="header">
+      <div class="logo">
+        <img class="dot" src="static/images/foodclock.png" alt="Food Clock">
+        <div>
+          <div style="font-size:13px;color:var(--muted);">Food Clock</div>
+          <div style="font-weight:700;color:#fff">Edit Item</div>
+        </div>
+      </div>
+      <button class="btn-ghost" onclick="location='/track_items'">Back to Track Items</button>
+    </header>
+
+    <div class="card">
+      <h2>Edit Item</h2>
+      <p class="lead">Select an item and update its details.</p>
+
+      <form id="editForm">
+        <div class="form-group">
+          <label for="item_select">Select Item</label>
+          <select id="item_select" name="item_select" required>
+            <option value="">-- Select an item --</option>
+            {% for item in items %}
+            <option value="{{ item[0] }}">{{ item[2] }} (Qty: {{ item[4] }}, Expires: {{ item[3] or 'No expiry' }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="item_name">Item Name</label>
+          <input type="text" id="item_name" name="item_name" required>
+        </div>
+        <div class="form-group">
+          <label for="expiry_date">Expiry Date</label>
+          <input type="date" id="expiry_date" name="expiry_date" required>
+        </div>
+        <div class="form-group">
+          <label for="quantity">Quantity</label>
+          <input type="number" id="quantity" name="quantity" min="1">
+        </div>
+        <button type="submit" class="btn">Update Item</button>
+      </form>
+
+      <div id="error" class="error" style="display:none;"></div>
+
+    </div>
+  </div>
+
+<script>
+  const itemsJson = '{{ items | tojson | safe }}';
+  const items = JSON.parse(itemsJson);
+  const itemMap = {};
+  items.forEach(item => itemMap[item[0]] = item);
+
+  const itemSelect = document.getElementById('item_select');
+  const itemName   = document.getElementById('item_name');
+  const expiryDate = document.getElementById('expiry_date');
+  const quantity   = document.getElementById('quantity');
+  const errorDiv   = document.getElementById('error');
+
+  itemSelect.addEventListener('change', () => {
+    const item = itemMap[itemSelect.value];
+    if (!item) return;
+
+    itemName.value = item[2] || '';
+    quantity.value = item[4] || 1;
+    expiryDate.value = item[3] ? item[3].slice(0,10) : '';
+  });
+
+  document.getElementById('editForm').addEventListener('submit', async e => {
+    e.preventDefault();
+
+    if (!itemSelect.value) {
+      alert('Select an item first');
+      return;
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    if (expiryDate.value < today) {
+      errorDiv.textContent = 'Invalid expiry date. Must be today or later.';
+      errorDiv.style.display = 'block';
+      return;
+    }
+
+    const payload = {
+      item_id: parseInt(itemSelect.value),
+      item_name: itemName.value.trim(),
+      expiry_date: expiryDate.value,
+      quantity: parseInt(quantity.value || 1)
+    };
+
+    try {
+      const res = await fetch('/api/update_item', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        location.href = '/track_items';
+      } else {
+        const data = await res.json();
+        errorDiv.textContent = data.error || 'Update failed';
+        errorDiv.style.display = 'block';
+      }
+    } catch {
+      errorDiv.textContent = 'Server error. Try again.';
+      errorDiv.style.display = 'block';
+    }
+  });
+</script>
+
+</body>
+</html>
